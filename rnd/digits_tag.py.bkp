@@ -1,0 +1,114 @@
+import re
+
+DIGIT_WORDS = {
+    "zero": "0",
+    "oh": "0",
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "six": "6",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9"
+}
+
+
+def extract_digits(words):
+
+    digits = []
+    used_words = 0
+
+    for word in words:
+
+        clean_word = word.lower()
+
+        if clean_word in DIGIT_WORDS:
+            digits.append(DIGIT_WORDS[clean_word])
+            used_words += 1
+
+        elif clean_word.isdigit():
+
+            digits.extend(list(clean_word))
+            used_words += 1
+
+        else:
+            break
+
+    return "".join(digits), used_words
+
+
+def match_prompt(expected_prompt, actual_prompt):
+
+    # Digits Length = 8,12  OR Digits Length = 8-12
+    pattern = r"\{digits(?:\s+length\s*=\s*(\d+)(?:[-,](\d+))?)?\}"
+
+    match = re.search(pattern, expected_prompt, re.IGNORECASE)
+
+    if not match:
+        return False
+
+    # Length handling
+    min_len = match.group(1)
+    max_len = match.group(2)
+
+    if min_len is None:
+        min_len = 1
+        max_len = 20
+
+    elif max_len is None:
+        min_len = int(min_len)
+        max_len = int(min_len)
+
+    else:
+        min_len = int(min_len)
+        max_len = int(max_len)
+
+    # Split expected prompt
+    before_text = expected_prompt[:match.start()].strip().lower()
+    after_text = expected_prompt[match.end():].strip().lower()
+
+    actual_words = actual_prompt.lower().split()
+
+    # Validate BEFORE text
+    before_words = before_text.split()
+
+    if actual_words[:len(before_words)] != before_words:
+        return False
+
+    # Remaining words after BEFORE text
+    remaining_words = actual_words[len(before_words):]
+
+    # Extract digits
+    digits, used_count = extract_digits(remaining_words)
+
+    # Validate digit length
+    if not (min_len <= len(digits) <= max_len):
+        return False
+
+    # Remaining words after digits
+    after_actual_words = remaining_words[used_count:]
+
+    # Validate AFTER text
+    after_expected_words = after_text.split()
+
+    if after_actual_words != after_expected_words:
+        return False
+
+    print("\n----- MATCH DETAILS -----")
+    print("Before Text :", before_text)
+    print("Digits      :", digits)
+    print("After Text  :", after_text)
+
+    return True
+
+
+# ---------------- MAIN PROGRAM ----------------
+
+expected_prompt = input("Enter expected prompt: ")
+actual_prompt = input("Enter actual spoken prompt: ")
+
+result = match_prompt(expected_prompt, actual_prompt)
+
+print("\nMatched =", result)

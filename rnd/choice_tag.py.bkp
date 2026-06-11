@@ -1,0 +1,88 @@
+import re
+
+variables = {}
+
+
+def parse_choice_tag(choice_content):
+
+    """
+    Example:
+    x=Adam:1|Barry:2|Charlie:3
+    """
+
+    variable_name = None
+    choices = []
+
+    # Variable format
+    if "=" in choice_content:
+
+        variable_name, remaining = choice_content.split("=", 1)
+
+    else:
+        remaining = choice_content
+
+    # Parse choices
+    for item in remaining.split("|"):
+
+        if ":" in item:
+            prompt, value = item.split(":", 1)
+
+        else:
+            prompt = item
+            value = None
+
+        choices.append((prompt.strip(), value))
+
+    return variable_name, choices
+
+
+def match_choice_prompt(expected_prompt, actual_prompt):
+
+    pattern = r"\{choice\s+(.+?)\}"
+
+    match = re.search(pattern, expected_prompt, re.IGNORECASE)
+
+    if not match:
+        return False
+
+    choice_content = match.group(1)
+
+    variable_name, choices = parse_choice_tag(choice_content)
+
+    # Text before and after tag
+    before_text = expected_prompt[:match.start()].strip().lower()
+    after_text = expected_prompt[match.end():].strip().lower()
+
+    # Try every choice
+    for prompt, value in choices:
+
+        candidate = (
+            before_text + " " +
+            prompt.lower() + " " +
+            after_text
+        ).strip()
+
+        if candidate == actual_prompt.lower().strip():
+
+            print("CHOICE MATCHED :", prompt)
+
+            # Store variable value
+            if variable_name and value:
+                variables[variable_name] = value
+                print("VARIABLE SET :", variable_name, "=", value)
+
+            return True
+
+    return False
+
+
+# ---------------- MAIN PROGRAM ----------------
+
+expected_prompt = input("Enter expected prompt: ")
+actual_prompt = input("Enter actual spoken prompt: ")
+
+result = match_choice_prompt(expected_prompt, actual_prompt)
+
+print("\nMatched =", result)
+
+print("Variables =", variables)
